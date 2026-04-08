@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blockcode NFT Simulator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Monaco', 'Courier New', monospace;
+            background: #0a0e27;
+            color: #00ff00;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            padding: 20px;
+            border: 2px solid #00ff00;
+            margin-bottom: 20px;
+            background: rgba(0, 255, 0, 0.05);
+        }
+        
+        h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+            text-shadow: 0 0 10px #00ff00;
+        }
+        
+        .subtitle {
+            color: #00cc00;
+            font-size: 0.9em;
+        }
+        
+        .main-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .panel {
+            border: 2px solid #00ff00;
+            padding: 20px;
+            background: rgba(0, 255, 0, 0.02);
+        }
+        
+        .panel-title {
+            font-size: 1.2em;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #00ff00;
+            text-transform: uppercase;
+        }
+        
+        /* Tesseract Visualization */
+        #tesseract-canvas {
+            width: 100%;
+            height: 500px;
+            border: 1px solid #00ff00;
+            background: #000;
+            cursor: crosshair;
+        }
+        
+        .vertex {
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .vertex:hover {
+            filter: brightness(1.5);
+        }
+        
+        .vertex.empty {
+            fill: #003300;
+            stroke: #00ff00;
+            stroke-width: 1;
+        }
+        
+        .vertex.occupied {
+            fill: #00ff00;
+            stroke: #00ff00;
+            stroke-width: 2;
+        }
+        
+        .vertex.highlighted {
+            fill: #ffff00;
+            stroke: #ffff00;
+            stroke-width: 3;
+            filter: drop-shadow(0 0 10px #ffff00);
+        }
+        
+        .edge {
+            stroke: #00ff00;
+            stroke-width: 1;
+            stroke-opacity: 0.3;
+        }
+        
+        .edge.active {
+            stroke: #00ff00;
+            stroke-width: 2;
+            stroke-opacity: 1;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { stroke-opacity: 1; }
+            50% { stroke-opacity: 0.3; }
+        }
+        
+        .vertex-label {
+            fill: #00ff00;
+            font-size: 10px;
+            text-anchor: middle;
+        }
+        
+        /* Controls */
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        button {
+            background: #003300;
+            border: 2px solid #00ff00;
+            color: #00ff00;
+            padding: 12px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 0.9em;
+            transition: all 0.3s;
+        }
+        
+        button:hover {
+            background: #00ff00;
+            color: #000;
+            box-shadow: 0 0 20px #00ff00;
+        }
+        
+        button:active {
+            transform: scale(0.98);
+        }
+        
+        /* NFT List */
+        .nft-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .nft-item {
+            padding: 10px;
+            margin-bottom: 8px;
+            border: 1px solid #00ff00;
+            background: rgba(0, 255, 0, 0.05);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .nft-item:hover {
+            background: rgba(0, 255, 0, 0.1);
+            transform: translateX(5px);
+        }
+        
+        .nft-item.selected {
+            background: rgba(0, 255, 0, 0.2);
+            border-color: #ffff00;
+        }
+        
+        .nft-pattern {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .nft-vertex {
+            font-size: 0.85em;
+            color: #00cc00;
+        }
+        
+        /* Event Log */
+        .event-log {
+            max-height: 200px;
+            overflow-y: auto;
+            padding: 10px;
+            border: 1px solid #00ff00;
+            background: #000;
+            font-size: 0.85em;
+        }
+        
+        .event-entry {
+            padding: 5px;
+            margin-bottom: 3px;
+            border-left: 2px solid #00ff00;
+            padding-left: 10px;
+        }
+        
+        .event-entry.success {
+            color: #00ff00;
+        }
+        
+        .event-entry.error {
+            color: #ff0000;
+        }
+        
+        /* Stats */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+        
+        .stat-box {
+            padding: 15px;
+            border: 1px solid #00ff00;
+            text-align: center;
+            background: rgba(0, 255, 0, 0.05);
+        }
+        
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #00ff00;
+            text-shadow: 0 0 10px #00ff00;
+        }
+        
+        .stat-label {
+            font-size: 0.8em;
+            color: #00cc00;
+        }
+        
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .panel {
+            animation: fadeIn 0.5s ease-out;
+        }
+        
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 10px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #000;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #00ff00;
+            border: 2px solid #000;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: #00cc00;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>⬢ BLOCKCODE NFT SIMULATOR ⬢</h1>
+            <div class="subtitle">Tesseract-Based 4D NFT Evolution System</div>
+        </header>
+        
+        <div class="main-grid">
+            <!-- Left Panel: Tesseract Visualization -->
+            <div class="panel">
+                <div class="panel-title">🔷 Tesseract Visualization</div>
+                <svg id="tesseract-canvas"></svg>
+                <div style="margin-top: 10px; font-size: 0.85em; color: #00cc00;">
+                    Click a vertex to select • Hover to see coordinates • Green = NFT present
+                </div>
+            </div>
+            
+            <!-- Right Panel: Controls & NFTs -->
+            <div>
+                <!-- Controls -->
+                <div class="panel" style="margin-bottom: 20px;">
+                    <div class="panel-title">⚡ Controls</div>
+                    <div class="controls">
+                        <button onclick="simulator.mintNFT()">🎨 Mint NFT</button>
+                        <button onclick="simulator.wifiConnect()">📶 WiFi Connect</button>
+                        <button onclick="simulator.wifiDisconnect()">📵 WiFi Disconnect</button>
+                        <button onclick="simulator.networkScan()">🔍 Network Scan</button>
+                        <button onclick="simulator.peerJoin()">👥 Peer Join</button>
+                        <button onclick="simulator.randomEvent()">🎲 Random Event</button>
+                        <button onclick="simulator.runAuto()" id="autoBtn">▶️ Auto Run (10)</button>
+                        <button onclick="simulator.reset()">🔄 Reset All</button>
+                    </div>
+                </div>
+                
+                <!-- NFT List -->
+                <div class="panel">
+                    <div class="panel-title">📦 NFTs (<span id="nft-count">0</span>)</div>
+                    <div class="nft-list" id="nft-list"></div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Bottom Panels -->
+        <div class="main-grid">
+            <!-- Event Log -->
+            <div class="panel">
+                <div class="panel-title">📜 Event Log</div>
+                <div class="event-log" id="event-log"></div>
+            </div>
+            
+            <!-- Statistics -->
+            <div class="panel">
+                <div class="panel-title">📊 Statistics</div>
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <div class="stat-value" id="stat-steps">0</div>
+                        <div class="stat-label">Steps</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="stat-nfts">0</div>
+                        <div class="stat-label">Total NFTs</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="stat-vertices">0/16</div>
+                        <div class="stat-label">Occupied Vertices</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="stat-transfers">0</div>
+                        <div class="stat-label">Transfers</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        class BlockcodeSimulator {
+            constructor() {
+                this.nfts = [];
+                this.steps = 0;
+                this.events = [];
+                this.selectedNFT = null;
+                this.selectedVertex = null;
+                this.autoRunning = false;
+                
+                this.spatialCodes = ['AB', 'AABB', 'ABAB', 'ABBA'];
+                this.rhythmCodes = ['2:4', '3:3', '4:4', '5:3'];
+                this.structureCodes = ['P&B', 'P|B', 'P→B', 'P←B'];
+                this.transformCodes = ['F1', 'F2', 'F3', 'F4'];
+                
+                this.initTesseract();
+                this.updateUI();
+                
+                console.log('Blockcode Simulator initialized');
+            }
+            
+            initTesseract() {
+                const svg = document.getElementById('tesseract-canvas');
+                const width = svg.clientWidth;
+                const height = svg.clientHeight;
+                
+                svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+                
+                // Calculate vertex positions
+                this.vertices = [];
+                const centerX = width / 2;
+                const centerY = height / 2;
+                const scale = 80;
+                
+                for (let t = 0; t <= 1; t++) {
+                    for (let z = 0; z <= 1; z++) {
+                        for (let y = 0; y <= 1; y++) {
+                            for (let x = 0; x <= 1; x++) {
+                                const coord = [x, y, z, t];
+                                
+                                // 3D projection to 2D
+                                const px = centerX + (x - 0.5) * scale * 2 + (t - 0.5) * scale * 0.5;
+                                const py = centerY + (y - 0.5) * scale * 2 + (z - 0.5) * scale * 0.8 - (t - 0.5) * scale * 0.3;
+                                
+                                this.vertices.push({
+                                    coord: coord,
+                                    x: px,
+                                    y: py
+                                });
+                            }
+                        }
+                    }
+                }
+                
+                this.drawTesseract();
+            }
+            
+            drawTesseract() {
+                const svg = document.getElementById('tesseract-canvas');
+                svg.innerHTML = '';
+                
+                // Draw edges first
+                const edges = this.getTesseractEdges();
+                edges.forEach(edge => {
+                    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                    line.setAttribute('x1', edge.from.x);
+                    line.setAttribute('y1', edge.from.y);
+                    line.setAttribute('x2', edge.to.x);
+                    line.setAttribute('y2', edge.to.y);
+                    line.setAttribute('class', 'edge');
+                    svg.appendChild(line);
+                });
+                
+                // Draw vertices
+                this.vertices.forEach((vertex, idx) => {
+                    const nft = this.getNFTAtVertex(vertex.coord);
+                    const hasNFT = nft !== null;
+                    const isSelected = this.selectedVertex && 
+                                      JSON.stringify(this.selectedVertex) === JSON.stringify(vertex.coord);
+                    
+                    // Circle
+                    const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                    circle.setAttribute('cx', vertex.x);
+                    circle.setAttribute('cy', vertex.y);
+                    circle.setAttribute('r', hasNFT ? 8 : 5);
+                    circle.setAttribute('class', `vertex ${hasNFT ? 'occupied' : 'empty'} ${isSelected ? 'highlighted' : ''}`);
+                    circle.onclick = () => this.selectVertex(vertex.coord);
+                    svg.appendChild(circle);
+                    
+                    // Label
+                    const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                    text.setAttribute('x', vertex.x);
+                    text.setAttribute('y', vertex.y - 12);
+                    text.setAttribute('class', 'vertex-label');
+                    text.textContent = `[${vertex.coord.join(',')}]`;
+                    svg.appendChild(text);
+                });
+            }
+            
+            getTesseractEdges() {
+                const edges = [];
+                
+                for (let i = 0; i < this.vertices.length; i++) {
+                    for (let j = i + 1; j < this.vertices.length; j++) {
+                        const v1 = this.vertices[i].coord;
+                        const v2 = this.vertices[j].coord;
+                        
+                        // Check if vertices are connected (Hamming distance = 1)
+                        let diff = 0;
+                        for (let k = 0; k < 4; k++) {
+                            if (v1[k] !== v2[k]) diff++;
+                        }
+                        
+                        if (diff === 1) {
+                            edges.push({
+                                from: this.vertices[i],
+                                to: this.vertices[j]
+                            });
+                        }
+                    }
+                }
+                
+                return edges;
+            }
+            
+            mintNFT() {
+                // Random or selected vertex
+                let vertex = this.selectedVertex || this.randomVertex();
+                
+                // Check if vertex is occupied
+                if (this.getNFTAtVertex(vertex)) {
+                    vertex = this.randomVertex();
+                }
+                
+                const pattern = this.generatePattern();
+                const nft = {
+                    id: this.nfts.length + 1,
+                    pattern: pattern,
+                    vertex: vertex,
+                    owner: 'SIM.USER',
+                    created: new Date().toISOString(),
+                    transfers: []
+                };
+                
+                this.nfts.push(nft);
+                this.steps++;
+                
+                this.logEvent(`✓ Minted ${pattern} at [${vertex.join(',')}]`, 'success');
+                this.updateUI();
+            }
+            
+            wifiConnect() {
+                const nft = this.getRandomNFT();
+                if (!nft) {
+                    this.logEvent('✗ No NFTs to evolve', 'error');
+                    return;
+                }
+                
+                this.evolveNFT(nft, 'WiFi Connect', 3);
+            }
+            
+            wifiDisconnect() {
+                const nft = this.getRandomNFT();
+                if (!nft) {
+                    this.logEvent('✗ No NFTs to evolve', 'error');
+                    return;
+                }
+                
+                this.evolveNFT(nft, 'WiFi Disconnect', 3);
+            }
+            
+            networkScan() {
+                const nft = this.getRandomNFT();
+                if (!nft) {
+                    this.logEvent('✗ No NFTs to move', 'error');
+                    return;
+                }
+                
+                this.moveNFT(nft, 0); // X-edge
+            }
+            
+            peerJoin() {
+                const nft = this.getRandomNFT();
+                if (!nft) {
+                    this.logEvent('✗ No NFTs to move', 'error');
+                    return;
+                }
+                
+                this.moveNFT(nft, 1); // Y-edge
+            }
+            
+            evolveNFT(nft, eventName, dimension) {
+                const oldVertex = [...nft.vertex];
+                nft.vertex[dimension] = nft.vertex[dimension] === 0 ? 1 : 0;
+                
+                nft.transfers.push({
+                    from: oldVertex,
+                    to: nft.vertex,
+                    event: eventName,
+                    timestamp: new Date().toISOString()
+                });
+                
+                this.steps++;
+                this.logEvent(`✓ ${nft.pattern} evolved via T-edge: [${oldVertex.join(',')}] → [${nft.vertex.join(',')}]`, 'success');
+                this.updateUI();
+            }
+            
+            moveNFT(nft, dimension) {
+                const oldVertex = [...nft.vertex];
+                nft.vertex[dimension] = nft.vertex[dimension] === 0 ? 1 : 0;
+                
+                nft.transfers.push({
+                    from: oldVertex,
+                    to: nft.vertex,
+                    event: `Move ${['X', 'Y', 'Z', 'T'][dimension]}-edge`,
+                    timestamp: new Date().toISOString()
+                });
+                
+                this.steps++;
+                this.logEvent(`✓ ${nft.pattern} moved: [${oldVertex.join(',')}] → [${nft.vertex.join(',')}]`, 'success');
+                this.updateUI();
+            }
+            
+            randomEvent() {
+                const events = [
+                    () => this.mintNFT(),
+                    () => this.wifiConnect(),
+                    () => this.wifiDisconnect(),
+                    () => this.networkScan(),
+                    () => this.peerJoin()
+                ];
+                
+                const event = events[Math.floor(Math.random() * events.length)];
+                event();
+            }
+            
+            async runAuto() {
+                if (this.autoRunning) return;
+                
+                this.autoRunning = true;
+                const btn = document.getElementById('autoBtn');
+                btn.textContent = '⏸️ Stop Auto';
+                btn.onclick = () => {
+                    this.autoRunning = false;
+                    btn.textContent = '▶️ Auto Run (10)';
+                    btn.onclick = () => this.runAuto();
+                };
+                
+                for (let i = 0; i < 10 && this.autoRunning; i++) {
+                    this.randomEvent();
+                    await new Promise(resolve => setTimeout(resolve, 1000));
+                }
+                
+                this.autoRunning = false;
+                btn.textContent = '▶️ Auto Run (10)';
+                btn.onclick = () => this.runAuto();
+            }
+            
+            reset() {
+                if (confirm('Reset all NFTs and statistics?')) {
+                    this.nfts = [];
+                    this.steps = 0;
+                    this.events = [];
+                    this.selectedNFT = null;
+                    this.selectedVertex = null;
+                    this.updateUI();
+                    this.logEvent('✓ Simulator reset', 'success');
+                }
+            }
+            
+            selectVertex(vertex) {
+                this.selectedVertex = vertex;
+                this.drawTesseract();
+                
+                const nft = this.getNFTAtVertex(vertex);
+                if (nft) {
+                    this.selectedNFT = nft;
+                    this.updateNFTList();
+                }
+            }
+            
+            getNFTAtVertex(vertex) {
+                return this.nfts.find(nft => 
+                    JSON.stringify(nft.vertex) === JSON.stringify(vertex)
+                );
+            }
+            
+            getRandomNFT() {
+                if (this.nfts.length === 0) return null;
+                return this.nfts[Math.floor(Math.random() * this.nfts.length)];
+            }
+            
+            randomVertex() {
+                return [
+                    Math.floor(Math.random() * 2),
+                    Math.floor(Math.random() * 2),
+                    Math.floor(Math.random() * 2),
+                    Math.floor(Math.random() * 2)
+                ];
+            }
+            
+            generatePattern() {
+                const spatial = this.spatialCodes[Math.floor(Math.random() * this.spatialCodes.length)];
+                const rhythm = this.rhythmCodes[Math.floor(Math.random() * this.rhythmCodes.length)];
+                const structure = this.structureCodes[Math.floor(Math.random() * this.structureCodes.length)];
+                const transform = this.transformCodes[Math.floor(Math.random() * this.transformCodes.length)];
+                return `${spatial}.${rhythm}.${structure}.${transform}`;
+            }
+            
+            logEvent(message, type = 'success') {
+                const log = document.getElementById('event-log');
+                const entry = document.createElement('div');
+                entry.className = `event-entry ${type}`;
+                entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+                log.insertBefore(entry, log.firstChild);
+                
+                // Keep only last 50 events
+                while (log.children.length > 50) {
+                    log.removeChild(log.lastChild);
+                }
+            }
+            
+            updateUI() {
+                this.drawTesseract();
+                this.updateNFTList();
+                this.updateStats();
+            }
+            
+            updateNFTList() {
+                const list = document.getElementById('nft-list');
+                const count = document.getElementById('nft-count');
+                
+                count.textContent = this.nfts.length;
+                list.innerHTML = '';
+                
+                this.nfts.forEach(nft => {
+                    const item = document.createElement('div');
+                    item.className = 'nft-item';
+                    if (this.selectedNFT === nft) {
+                        item.classList.add('selected');
+                    }
+                    
+                    item.innerHTML = `
+                        <div class="nft-pattern">${nft.pattern}</div>
+                        <div class="nft-vertex">Vertex: [${nft.vertex.join(',')}]</div>
+                        <div class="nft-vertex">Transfers: ${nft.transfers.length}</div>
+                    `;
+                    
+                    item.onclick = () => {
+                        this.selectedNFT = nft;
+                        this.selectedVertex = nft.vertex;
+                        this.updateUI();
+                    };
+                    
+                    list.appendChild(item);
+                });
+            }
+            
+            updateStats() {
+                document.getElementById('stat-steps').textContent = this.steps;
+                document.getElementById('stat-nfts').textContent = this.nfts.length;
+                
+                const occupiedVertices = new Set(this.nfts.map(nft => JSON.stringify(nft.vertex))).size;
+                document.getElementById('stat-vertices').textContent = `${occupiedVertices}/16`;
+                
+                const totalTransfers = this.nfts.reduce((sum, nft) => sum + nft.transfers.length, 0);
+                document.getElementById('stat-transfers').textContent = totalTransfers;
+            }
+        }
+        
+        // Initialize simulator
+        const simulator = new BlockcodeSimulator();
+        
+        // Add some initial NFTs for demo
+        setTimeout(() => {
+            simulator.mintNFT();
+            simulator.mintNFT();
+        }, 500);
+    </script>
+</body>
+</html>

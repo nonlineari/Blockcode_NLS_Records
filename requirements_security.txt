@@ -1,0 +1,20 @@
+# Security Breach Detector Requirements
+
+# Core dependencies
+python-osc>=1.8.0
+cryptography>=41.0.0
+
+# Network tools
+scapy>=2.5.0
+netifaces>=0.11.0
+
+# Post-quantum cryptography
+pqcrypto>=0.1.0
+kyber-py>=0.1.0
+
+# Protocols (X3DH, XEdDSA)
+x25519>=0.1.0
+ed25519>=1.5
+
+# Data handling
+pyyaml>=6.0
